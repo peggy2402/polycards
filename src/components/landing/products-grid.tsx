@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Animal } from "@/types/animal";
+import { Animal, DbComboRule } from "@/types/animal";
 import { CardComboPack, COMBO_PACKS, DEFAULT_FEATURED_COMBO } from "@/data/combos";
 import { INITIAL_PRODUCTS } from "@/data/seed-data";
 import { ComboPackCard } from "./combo-pack-card";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/products-store";
 import { formatVndCurrency } from "@/lib/formatters";
 import { computePackDynamicPricing } from "@/lib/pricing";
+import { DEFAULT_COMBO_RULES } from "@/lib/combo-engine";
 import {
   Layers,
   ArrowRight,
@@ -149,6 +150,7 @@ export function ProductsGrid() {
   // Khởi tạo ban đầu với INITIAL_PRODUCTS đồng nhất 100% giữa Server SSR và Client Hydration (chống Hydration Mismatch)
   const [products, setProducts] = useState<Animal[]>(INITIAL_PRODUCTS);
   const [singlePacks, setSinglePacks] = useState<CardComboPack[]>(COMBO_PACKS);
+  const [comboRules, setComboRules] = useState<DbComboRule[]>(DEFAULT_COMBO_RULES);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [featuredCombo, setFeaturedCombo] = useState<CardComboPack>(
     DEFAULT_FEATURED_COMBO
@@ -157,11 +159,12 @@ export function ProductsGrid() {
   const loadHomeData = useCallback(async () => {
     let loadedProducts: Animal[] = INITIAL_PRODUCTS;
 
-    // 1. Đồng bộ danh sách thẻ bài & cấu hình mã bộ từ MongoDB
+    // 1. Đồng bộ danh sách thẻ bài, cấu hình mã bộ & quy tắc Combo từ MongoDB
     try {
-      const [prodRes, packsRes] = await Promise.all([
+      const [prodRes, packsRes, combosRes] = await Promise.all([
         fetch("/api/products").catch(() => null),
         fetch("/api/pack-codes").catch(() => null),
+        fetch("/api/combos").catch(() => null),
       ]);
 
       if (prodRes && prodRes.ok) {
@@ -175,6 +178,13 @@ export function ProductsGrid() {
               JSON.stringify(loadedProducts)
             );
           } catch {}
+        }
+      }
+
+      if (combosRes && combosRes.ok) {
+        const combosJson = await combosRes.json();
+        if (combosJson.success && Array.isArray(combosJson.data)) {
+          setComboRules(combosJson.data);
         }
       }
 
@@ -281,7 +291,7 @@ export function ProductsGrid() {
         </div>
 
         {/* TẦNG 2 & TẦNG 3: COMBO 5 BỘ (ANH-VIỆT / TRUNG-VIỆT) + 10 BỘ LẺ CHUYÊN SÂU */}
-        <ComboCollectionsShowcase singlePacks={singlePacks} />
+        <ComboCollectionsShowcase singlePacks={singlePacks} comboRules={comboRules} />
 
         {/* TẦNG 4: TRẢI NGHIỆM NHANH 4 THẺ AR 3D GHIM TRÊN TRANG CHỦ */}
         <div className="space-y-5 pt-4 border-t border-amber-200/70">

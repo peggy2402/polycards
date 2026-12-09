@@ -4,6 +4,8 @@ import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CardComboPack, COMBO_5_PACKS } from "@/data/combos";
+import { DbComboRule } from "@/types/animal";
+import { evaluateBestCombo } from "@/lib/combo-engine";
 import { formatVndCurrency } from "@/lib/formatters";
 import {
   Layers,
@@ -18,6 +20,7 @@ import {
 
 interface ComboCollectionsShowcaseProps {
   singlePacks: CardComboPack[];
+  comboRules?: DbComboRule[];
 }
 
 type LanguageFilter = "all" | "en-vi" | "zh-vi";
@@ -253,8 +256,60 @@ function SinglePackVerticalCard({ pack }: { pack: CardComboPack }) {
 
 export function ComboCollectionsShowcase({
   singlePacks,
+  comboRules = [],
 }: ComboCollectionsShowcaseProps) {
   const [langFilter, setLangFilter] = useState<LanguageFilter>("all");
+
+  // Tính giá động 100% cho Bộ Đôi Combo 5 Bộ từ giá 5 bộ lẻ (/api/pack-codes) + Quy tắc Combo (/api/combos)
+  const dynamicCombo5Packs = useMemo(() => {
+    return COMBO_5_PACKS.map((combo) => {
+      const matchedPacks = singlePacks.filter(
+        (p) => p.languageType === combo.languageType
+      );
+      if (matchedPacks.length === 0) return combo;
+
+      const totalCards = matchedPacks.reduce(
+        (sum, p) => sum + (p.cardsCount || 30),
+        0
+      );
+      const originalSum = matchedPacks.reduce(
+        (sum, p) => sum + Math.max(p.originalPrice || 0, p.price || 0),
+        0
+      );
+
+      const evalResult = evaluateBestCombo(
+        matchedPacks.map((p) => ({
+          id: p.id,
+          packCode: p.packCode,
+          categorySlug: p.categorySlug,
+          quantity: 1,
+          salePrice: p.price,
+          originalPrice: p.originalPrice,
+        })),
+        comboRules
+      );
+
+      const finalPrice = evalResult.finalPrice > 0 ? evalResult.finalPrice : originalSum;
+      const baseOriginal = Math.max(originalSum, evalResult.subtotal);
+      const discountPercent =
+        baseOriginal > finalPrice && baseOriginal > 0
+          ? Math.round(((baseOriginal - finalPrice) / baseOriginal) * 100)
+          : 0;
+
+      return {
+        ...combo,
+        cardsCount: totalCards,
+        price: finalPrice,
+        originalPrice: baseOriginal,
+        discountPercent,
+      };
+    });
+  }, [singlePacks, comboRules]);
+
+  const maxCombo5Discount = useMemo(
+    () => Math.max(...dynamicCombo5Packs.map((p) => p.discountPercent || 0), 0),
+    [dynamicCombo5Packs]
+  );
 
   const filteredSinglePacks = useMemo(() => {
     if (langFilter === "all") return singlePacks;
@@ -285,12 +340,14 @@ export function ComboCollectionsShowcase({
             </h3>
           </div>
           <p className="text-xs sm:text-sm font-medium text-stone-600 max-w-md">
-            Chọn trọn bộ 5 chủ đề Tiếng Anh hoặc Tiếng Trung với mức giá tiết kiệm hơn 34% so với mua lẻ từng bộ.
+            {maxCombo5Discount > 0
+              ? `Chọn trọn bộ 5 chủ đề Tiếng Anh hoặc Tiếng Trung với mức ưu đãi tự động giảm ${maxCombo5Discount}% so với mua lẻ từng bộ.`
+              : "Chọn trọn bộ 5 chủ đề Tiếng Anh hoặc Tiếng Trung đầy đủ 150 thẻ AR 3D tương tác sống động cho bé."}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
-          {COMBO_5_PACKS.map((pack) => (
+          {dynamicCombo5Packs.map((pack) => (
             <ComboFivePackCard key={pack.id} pack={pack} />
           ))}
         </div>
