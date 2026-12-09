@@ -81,17 +81,17 @@ function HomeMiniProductCard({ card }: { card: Animal }) {
         {/* Khối chữ trên thẻ */}
         <div className="px-0.5 space-y-0.5 sm:space-y-1">
           <div className="flex items-center justify-between gap-1">
-            <h3 className="text-sm sm:text-lg font-black tracking-tight text-slate-900 group-hover:text-amber-600 transition-colors truncate">
+            <h3 className="text-sm sm:text-base font-black tracking-tight text-slate-900 group-hover:text-amber-600 transition-colors truncate">
               {card.nameEn}
             </h3>
             {card.ipa && (
-              <span className="font-mono text-[9px] sm:text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200/80 shrink-0">
+              <span className="font-mono text-[9px] sm:text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200/80 shrink-0 max-w-[48%] truncate">
                 {card.ipa}
               </span>
             )}
           </div>
 
-          <p className="text-[11px] sm:text-sm font-bold text-amber-800 group-hover:text-amber-600 transition-colors truncate">
+          <p className="text-[11px] sm:text-xs font-bold text-amber-800 group-hover:text-amber-600 transition-colors truncate">
             {card.nameVi}
             {card.enableZhVi && card.nameZh ? ` • ${card.nameZh}` : ""}
           </p>
@@ -99,15 +99,15 @@ function HomeMiniProductCard({ card }: { card: Animal }) {
       </Link>
 
       {/* Chân thẻ: Giá tiền + Nút mua & Xem */}
-      <div className="mt-2.5 pt-2 border-t border-amber-100 flex items-center justify-between gap-1.5 px-0.5">
+      <div className="mt-2 pt-2 border-t border-amber-100 flex items-center justify-between gap-1 px-0.5">
         <Link href={cardDetailHref} className="block cursor-pointer min-w-0">
           <div className="flex items-baseline gap-1">
-            <span className="text-xs sm:text-base font-black text-amber-950 truncate">
+            <span className="text-xs sm:text-sm font-black text-amber-950 truncate">
               {formatVndCurrency(price)}
             </span>
           </div>
           {originalPrice > price && (
-            <span className="block text-[10px] sm:text-[11px] text-stone-400 line-through font-mono leading-tight">
+            <span className="block text-[9px] sm:text-[10px] text-stone-400 line-through font-mono leading-tight">
               {formatVndCurrency(originalPrice)}
             </span>
           )}
@@ -116,19 +116,18 @@ function HomeMiniProductCard({ card }: { card: Animal }) {
         <div className="flex items-center gap-1 shrink-0">
           <Link
             href={card.buyUrl || `/order?animal=${card.slug}`}
-            className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl bg-emerald-50 hover:bg-emerald-500 text-emerald-700 hover:text-white border border-emerald-200 transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg sm:rounded-xl bg-emerald-50 hover:bg-emerald-500 text-emerald-700 hover:text-white border border-emerald-200 transition-colors"
             title={`Đặt mua thẻ ${card.nameVi}`}
           >
-            <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <ShoppingBag className="h-3.5 w-3.5" />
           </Link>
 
           <Link
             href={cardDetailHref}
-            className="inline-flex h-8 sm:h-9 items-center gap-1 rounded-lg sm:rounded-xl bg-amber-400 hover:bg-amber-300 px-2 sm:px-3 text-[11px] sm:text-xs font-black text-stone-950 shadow-2xs transition-all active:scale-95"
+            className="inline-flex h-8 items-center gap-1 rounded-lg sm:rounded-xl bg-amber-400 hover:bg-amber-300 px-2 sm:px-2.5 text-[11px] font-black text-stone-950 shadow-2xs transition-all active:scale-95 whitespace-nowrap"
           >
-            <span className="hidden xs:inline sm:inline">Mở</span>
-            <span className="inline xs:hidden sm:hidden">Xem</span>
-            <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            <span>Mở</span>
+            <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
@@ -258,10 +257,9 @@ export function ProductsGrid() {
     };
   }, [loadHomeData]);
 
-  // Lọc các thẻ được ghim lên Trang Chủ (showOnHome === true). Nếu chưa chọn thủ công thì hiển thị 4 thẻ đầu tiên
-  const pinnedCards = products.filter((p) => Boolean(p.showOnHome));
-  const homeFeaturedCards =
-    pinnedCards.length > 0 ? pinnedCards : products.slice(0, 4);
+  // Chỉ hiển thị các thẻ thực sự được ghim lên Trang Chủ (showOnHome === true) trong /tools
+  // Nếu không ghim thẻ nào, ẩn hoàn toàn khối Thẻ Bài AR Tiêu Biểu (không tự lấy đại thẻ chưa ghim)
+  const homeFeaturedCards = products.filter((p) => Boolean(p.showOnHome));
 
   return (
     <section
@@ -293,52 +291,35 @@ export function ProductsGrid() {
         {/* TẦNG 2 & TẦNG 3: COMBO 5 BỘ (ANH-VIỆT / TRUNG-VIỆT) + 10 BỘ LẺ CHUYÊN SÂU */}
         <ComboCollectionsShowcase singlePacks={singlePacks} comboRules={comboRules} />
 
-        {/* TẦNG 4: TRẢI NGHIỆM NHANH 4 THẺ AR 3D GHIM TRÊN TRANG CHỦ */}
-        <div className="space-y-5 pt-4 border-t border-amber-200/70">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 px-3 py-1 text-[11px] font-black text-amber-900 border border-amber-300/80">
-                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                <span>Chạm Xem Thử 3D &amp; Nghe Phát Âm Miễn Phí</span>
-              </div>
-              <h3 className="mt-2 text-xl sm:text-2xl font-black tracking-tight text-stone-900">
-                Thẻ Bài AR Tiêu Biểu Trải Nghiệm Ngay
-              </h3>
-            </div>
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-amber-700 hover:text-amber-600 transition-colors"
-            >
-              <span>Xem tất cả thẻ lẻ</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            {isLoading && homeFeaturedCards.length === 0 ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-amber-100 bg-white p-3.5 shadow-md shadow-amber-900/5 animate-pulse"
-                >
-                  <div className="aspect-[4/4.2] w-full rounded-2xl bg-amber-50/70 mb-3" />
-                  <div className="space-y-2">
-                    <div className="h-5 w-3/4 rounded-lg bg-amber-100/80" />
-                    <div className="h-4 w-1/2 rounded-md bg-stone-100" />
-                    <div className="flex justify-between items-center pt-2">
-                      <div className="h-6 w-20 rounded-lg bg-amber-200/60" />
-                      <div className="h-8 w-20 rounded-xl bg-amber-300/40" />
-                    </div>
-                  </div>
+        {/* TẦNG 4: TRẢI NGHIỆM NHANH CÁC THẺ AR 3D ĐƯỢC GHIM TRONG /TOOLS (5 THẺ / HÀNG TRÊN DESKTOP) */}
+        {homeFeaturedCards.length > 0 && (
+          <div className="space-y-5 pt-4 border-t border-amber-200/70">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 px-3 py-1 text-[11px] font-black text-amber-900 border border-amber-300/80">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                  <span>Chạm Xem Thử 3D &amp; Nghe Phát Âm Miễn Phí</span>
                 </div>
-              ))
-            ) : (
-              homeFeaturedCards.map((card) => (
+                <h3 className="mt-2 text-xl sm:text-2xl font-black tracking-tight text-stone-900">
+                  Thẻ Bài AR Tiêu Biểu Trải Nghiệm Ngay
+                </h3>
+              </div>
+              <Link
+                href="/products"
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-amber-700 hover:text-amber-600 transition-colors"
+              >
+                <span>Xem tất cả thẻ lẻ</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              {homeFeaturedCards.map((card) => (
                 <HomeMiniProductCard key={card.id || card.slug} card={card} />
-              ))
-            )}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Nút điều hướng sang Kho Thẻ Bài đầy đủ (/products) & Cam kết bản quyền */}
         <div className="flex flex-col items-center gap-4">

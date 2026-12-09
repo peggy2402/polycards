@@ -1887,13 +1887,6 @@ export default function ToolsPage() {
       )
     );
 
-    showToast(
-      nextPinned
-        ? `Đã ghim thẻ "${product.nameVi}" lên Trang Chủ (#products)!`
-        : `Đã gỡ thẻ "${product.nameVi}" khỏi Trang Chủ (#products).`,
-      "success"
-    );
-
     const updatedData: Partial<Animal> & {
       nameEn: string;
       nameVi: string;
@@ -1905,23 +1898,33 @@ export default function ToolsPage() {
       nameVi: product.nameVi,
       category: product.category || "Động Vật",
       packCode: product.packCode || "",
-      price: product.price || 219000,
+      price: product.price || 10000,
       showOnHome: nextPinned,
     };
 
-    // 2. Đồng bộ ngầm xuống MongoDB và LocalStorage ở hậu cảnh
+    // 2. Đồng bộ xuống MongoDB qua POST /api/products và cập nhật LocalStorage
     try {
       const res = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updatedData),
       });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || `HTTP ${res.status}`);
       }
       saveProductToLanding(updatedData);
+      try {
+        localStorage.removeItem("poly_cached_products_catalog");
+      } catch {}
+      showToast(
+        nextPinned
+          ? `Đã ghim thẻ "${product.nameVi}" lên Trang Chủ (#products)!`
+          : `Đã gỡ thẻ "${product.nameVi}" khỏi Trang Chủ (#products).`,
+        "success"
+      );
     } catch (err: any) {
-      // Hoàn tác nếu lỗi mạng
+      // Hoàn tác nếu lỗi mạng hoặc chưa xác thực
       setProductsList((prev) =>
         prev.map((item) =>
           item.id === product.id || item.slug === product.slug
@@ -1929,7 +1932,7 @@ export default function ToolsPage() {
             : item
         )
       );
-      showToast(`Lỗi đồng bộ trạng thái ghim: ${err.message}`, "error");
+      showToast(`Không thể lưu trạng thái ghim: ${err.message}`, "error");
     }
   };
 
