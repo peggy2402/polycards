@@ -248,7 +248,7 @@ export function ComboConfigModal({
                 <input
                   type="number"
                   min={1}
-                  step={30}
+                  step={1}
                   value={form.cardsCount}
                   onChange={(e) => handleCardsCountChange(Number(e.target.value), true)}
                   className="w-full bg-black/80 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-emerald-300 focus:outline-hidden focus:border-emerald-400"
@@ -359,7 +359,8 @@ export function ComboConfigModal({
                 <input
                   type="number"
                   required
-                  step={1000}
+                  min={0}
+                  step={1}
                   value={form.price}
                   onChange={(e) => setForm((p) => ({ ...p, price: Number(e.target.value) }))}
                   className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 focus:outline-hidden focus:border-amber-400"
@@ -377,7 +378,8 @@ export function ComboConfigModal({
                 </div>
                 <input
                   type="number"
-                  step={1000}
+                  min={0}
+                  step={1}
                   value={form.originalPrice}
                   onChange={(e) => setForm((p) => ({ ...p, originalPrice: Number(e.target.value) }))}
                   className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs font-mono text-stone-300 focus:outline-hidden focus:border-amber-400"
