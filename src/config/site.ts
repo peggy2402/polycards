@@ -11,7 +11,7 @@ export const siteConfig: SiteConfig = {
   address: "Số 24, Đường Thăng Long, Đông Anh, Hà Nội, Việt Nam",
   socials: {
     facebook: "https://www.facebook.com/share/1JRy4cHAVV/?mibextid=wwXIfr",
-    zalo: "https://zalo.me/polycards",
+    zalo: "https://zalo.me/g/x35g9iq7smccr5kowqw4",
     tiktok: "https://tiktok.com/@polycards",
   },
   defaultBuyUrl: "/order",
