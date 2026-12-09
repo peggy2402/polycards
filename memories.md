@@ -414,3 +414,89 @@ Dự án áp dụng 5 tiêu chuẩn kỹ thuật cốt lõi (được lưu tại
         - Hỗ trợ tải trực tiếp lên Cloudflare R2 qua target `"sfx-en"` và `"sfx-zh"`.
      4. Đồng bộ WebAR View [`src/components/ar/webar-card-view.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/ar/webar-card-view.tsx):
         - Cập nhật các điểm kích hoạt âm thanh (`handleAnimalSound`, `handleTapModel`, `onTargetFound`): tự động chọn `effectiveSoundUrl = languageTrack === "zh-vi" ? (animal.audioUrlZh || animal.audioUrl) : (animal.audioUrlEn || animal.audioUrl)`.
+
+
+29. **Sắp Xếp Hóa Đơn Theo Thời Gian & Chuẩn Hóa Định Dạng Ngày Giờ (HH:mm:ss dd/MM/yyyy) Trong Mẫu In**:
+   - *Vấn Đề:*
+     1. Trong trang quản lý đơn hàng Merchant và Hóa đơn, các đơn hàng cần luôn được sắp xếp theo thời gian mới nhất lên đầu.
+     2. Trong mẫu in hóa đơn tại [`src/app/invoices/page.tsx`](file:///Users/peggy2402/Projects/polycards/src/app/invoices/page.tsx) và [`src/components/tools/tabs/invoices-tab.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/tools/tabs/invoices-tab.tsx), chuỗi ngày tạo đơn `createdAt` bị hiển thị thô dạng ISO (`2026-11-14T07:09:16.664Z`) gây khó nhìn khi in hóa đơn cho khách.
+     3. Hotline trên mẫu in cần đổi về hotline chính thức `0356.226.707`.
+   - *Giải Pháp Kỹ Thuật Đã Triển Khai:*
+     1. Nâng cấp hàm `parseInvoiceDate` linh hoạt: Nhận diện và phân tích toàn diện chuỗi ISO 8601, chuỗi ngày phân cách bằng khoảng trắng, chuỗi ngày giờ dạng Việt Nam (`HH:mm:ss dd/MM/yyyy` và `dd/MM/yyyy HH:mm:ss`), chuyển đổi chuẩn xác sang giờ Việt Nam (GMT+7).
+     2. Bọc toàn bộ các vị trí hiển thị ngày tạo đơn qua hàm `formatInvoiceDateTime(selectedInvoice.createdAt)`, trả về chuỗi định dạng thống nhất: `HH:mm:ss dd/MM/yyyy` (ví dụ: `14:09:16 14/11/2026`).
+     3. Cập nhật thông tin hotline trên toàn bộ mẫu in hóa đơn và email xác nhận.
+
+
+30. **Tối Ưu Giao Diện Tra Cứu `/lookup`, Ẩn AI Chatbot Ở Back-Office & Custom Dialog Xác Nhận Xóa**:
+   - *Vấn Đề & Yêu Cầu:*
+     1. Giao diện trang tra cứu đơn hàng [`/lookup`](file:///Users/peggy2402/Projects/polycards/src/app/lookup/page.tsx) cần hiển thị rõ ràng số tiền thực thu, căn chỉnh bố cục các bước xử lý đơn hàng và trạng thái COD trực quan.
+     2. Ẩn biểu tượng Chatbot AI trên các trang nội bộ/back-office (`/tools*`, `/invoices*`, `/merchant*`, `/studio*`, `/ar*`), chỉ hiển thị ở trang chủ và trang đặt hàng công khai.
+     3. Modal xác nhận xóa khách hàng đang dùng `window.confirm` thô sơ của trình duyệt, cần chuyển sang Dialog xác nhận hiển thị chính giữa màn hình với Toast thông báo căn giữa.
+   - *Triển Khai Kỹ Thuật:*
+     1. Cải tạo layout trang `/lookup`: Làm rõ ô thực thu tiền mặt/COD, bo tròn các container thẻ sản phẩm, phân cấp màu sắc trạng thái chuẩn mực.
+     2. Tinh chỉnh [`src/components/chat/ai-chat-widget.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/chat/ai-chat-widget.tsx): Dùng hook `usePathname` để tự động ẩn hoàn toàn widget và timer lời mời khi người dùng truy cập bất kỳ route quản trị nào.
+     3. Cập nhật [`src/components/tools/tabs/customers-tab.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/tools/tabs/customers-tab.tsx): Xây dựng Modal Dialog xác nhận xóa khách hàng với hiệu ứng mờ kính (backdrop blur) nằm chính giữa màn hình, Toast phản hồi kết quả cũng được cố định ở trung tâm viewport.
+
+
+31. **Tối Ưu Cấu Hình Phí Vận Chuyển & Banner Dynamic Freeship**:
+   - *Vấn Đề:*
+     1. Khi cấu hình phí vận chuyển đang TẮT, banner ở trang đặt hàng [`src/app/order/page.tsx`](file:///Users/peggy2402/Projects/polycards/src/app/order/page.tsx) cần hiển thị "Freeship Toàn Quốc". Khi BẬT thì hiển thị "Freeship Từ ${minPacksCount} Bộ".
+     2. Trong modal cấu hình phí vận chuyển, khi chọn mức phí 0đ và lưu lúc cấu hình đang TẮT thì bị chặn bởi form validation HTML5.
+   - *Triển Khai Kỹ Thuật:*
+     1. [`src/app/order/page.tsx`](file:///Users/peggy2402/Projects/polycards/src/app/order/page.tsx): Đồng bộ nhãn banner động theo trạng thái `shippingConfig.enabled`.
+     2. [`src/components/tools/modals/shipping-config-modal.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/tools/modals/shipping-config-modal.tsx): Loại bỏ nút preset 0đ, xóa thuộc tính `required` cứng trên input phí ship khi cấu hình tắt, thêm `noValidate` vào form để cho phép lưu bình thường mà không bị chặn.
+
+
+32. **Tối Ưu Ảnh Thẻ Hero Từ 5.3MB Xuống 396KB & Tương Tác Cầm Nắm (Drag & Drop) Con Bướm 3D**:
+   - *Vấn Đề & Yêu Cầu:*
+     1. Ảnh thẻ bài Hero ở trang chủ tải rất chậm do dung lượng lớn (>5MB PNG).
+     2. Cho phép người dùng chạm/cầm nắm con bướm 3D Three.js kéo bay khắp màn hình, hết thời gian hoặc buông tay tự động lượn cánh quay về vị trí hoa cũ và chuyển đổi về tranh 2D.
+     3. Sửa lỗi ô mã QR ma trận pixel bị mất hiển thị để lộ khoảng trắng trên thẻ.
+   - *Triển Khai Kỹ Thuật:*
+     1. **Tối Ưu Hóa Tệp Ảnh WebP & Zero CLS:**
+        - Nén và chuyển đổi sang chuẩn WebP: `butterfly-card-truoc.webp` (206KB) và `butterfly-card-sau.webp` (188KB).
+        - Tích hợp Base64 `blurDataURL` với `placeholder="blur"` trong Next.js Image, loại bỏ hoàn toàn hiện tượng giật giật layout khi tải trang.
+     2. **Hệ Thống Tương Tác Cầm Nắm 3D (Pointer Drag & Drop):**
+        - Tích hợp Pointer Events và Three.js Raycaster trên mặt phẳng $Z = 0.40$ trong [`src/components/landing/hero-butterfly-ar-card.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/landing/hero-butterfly-ar-card.tsx).
+        - Khi nhấn chuột / chạm ngón tay vào bướm, bướm bám theo tọa độ con trỏ, thân bướm tự động nghiêng lượn theo vận tốc kéo (velocity banking).
+        - Sau 8.5 giây hoặc khi buông tay, hệ thống kích hoạt nội suy Ease-Out Cubic đưa bướm lượn cánh quay về đậu êm ái trên bông hoa, khép cánh và chuyển đổi mượt về ảnh 2D ban đầu.
+     3. **Khắc Phục Lỗi Hiển Thị Mã QR Ma Trận:**
+        - Loại bỏ thẻ `div relative` rỗng bọc ngoài `<HeroQrMatrixSwap />` (thẻ này có chiều cao = 0 khiến QR bị tính chiều cao $15\% \times 0 = 0\text{px}$).
+        - Đưa `<HeroQrMatrixSwap />` về làm con trực tiếp của khung tỷ lệ chuẩn `aspect-[1063/1535]`, điều chỉnh canvas Three.js xuống `z-20` để vừa kéo thả bướm mượt mà, vừa bấm được mã QR và nút đổi chế độ ở `z-30`.
+
+
+33. **Mã Hóa Bảo Mật Chữ Ký Điện Tử & Điền Vào Mẫu In Hóa Đơn**:
+   - *Vấn Đề & Rủi Ro:*
+     - Tệp chữ ký `public/signature.png` nằm trong thư mục tĩnh công khai, bất kỳ ai truy cập `polycards.vn/signature.png` cũng có thể tải về trực tiếp, gây rủi ro giả mạo chữ ký.
+   - *Triển Khai Kỹ Thuật:*
+     1. **Mã Hóa Base64 Nội Bộ:**
+        - Chuyển đổi toàn bộ nội dung file ảnh `signature.png` thành chuỗi **Base64 Data URI** lưu nội bộ trong [`src/constants/signature.ts`](file:///Users/peggy2402/Projects/polycards/src/constants/signature.ts) (`STORE_SIGNATURE_BASE64`).
+        - **Xóa bỏ hoàn toàn** file `public/signature.png` khỏi thư mục tĩnh. Người ngoài truy cập URL file tĩnh sẽ nhận ngay mã phản hồi `404 Not Found`.
+     2. **Tích Hợp Vào Mẫu In Hóa Đơn:**
+        - Nhúng chữ ký điện tử trực tiếp vào khối "Người Lập Phiếu / Thu Ngân" ở cả [`src/app/invoices/page.tsx`](file:///Users/peggy2402/Projects/polycards/src/app/invoices/page.tsx) và [`src/components/tools/tabs/invoices-tab.tsx`](file:///Users/peggy2402/Projects/polycards/src/components/tools/tabs/invoices-tab.tsx).
+        - Căn chỉnh chiều cao đối xứng `min-h-[110px]` với phần ký tay của "Người Mua Hàng", chữ ký hiển thị sắc nét, tức thì và không phụ thuộc network request khi in ấn/xuất file PDF.
+
+
+34. **Siết Chặt Bảo Mật Toàn Diện Cho 4 Endpoint API (`/api/ai/config`, `/api/products`, `/api/categories`, `/api/pack-codes`)**:
+   - *Vấn Đề & Phân Tích Rủi Ro:*
+     1. Khi gọi `GET /api/ai/config`, server trả về toàn bộ `systemPrompt` (kịch bản prompt AI nội bộ của thương hiệu) và `envStatus` cho client công khai.
+     2. Các phương thức ghi dữ liệu (`POST`, `PUT`, `DELETE`) tại các endpoint sản phẩm, danh mục, mã bộ và cấu hình AI chưa có lớp xác thực phân quyền, tiềm ẩn nguy cơ bị kẻ xấu gửi lệnh curl/Postman để sửa đổi hoặc xóa dữ liệu.
+   - *Kiến Trúc & Giải Pháp Kỹ Thuật Triển Khai:*
+     1. **Module Xác Thực Tập Trung [`src/lib/admin-auth.ts`](file:///Users/peggy2402/Projects/polycards/src/lib/admin-auth.ts):**
+        - Xây dựng cơ chế xác thực kép:
+          - **HttpOnly Secure Cookie (`polycards_admin_token`):** Token ký điện tử HMAC-SHA256 kèm timestamp (thời hạn 7 ngày, chống timing attack với `crypto.timingSafeEqual`). Trình duyệt tự động gửi cookie khi Admin thao tác trong Tools, JavaScript bên ngoài không thể đọc được (chống tấn công XSS).
+          - **Header xác thực linh hoạt:** `x-tools-passcode`, `x-admin-key`, `Authorization: Bearer <key>` hỗ trợ cho các lời gọi nội bộ.
+     2. **Khóa Chặt `GET /api/ai/config` ([`src/app/api/ai/config/route.ts`](file:///Users/peggy2402/Projects/polycards/src/app/api/ai/config/route.ts)):**
+        - Nếu request từ khách công khai / widget chat: Chỉ trả về các trường UI cần thiết (`botName`, `welcomeMessage`, `quickQuestions`, thời gian bóng chat). **Ẩn 100% `systemPrompt` và `envStatus`**.
+        - Nếu request từ Admin đã xác thực: Trả về đầy đủ cấu hình để xem và chỉnh sửa trong Tools.
+     3. **Khóa 100% Phương Thức Ghi Dữ Liệu (`POST`, `PUT`, `DELETE`):**
+        - Tích hợp kiểm tra `verifyAdminAuth` tại:
+          - [`src/app/api/ai/config/route.ts`](file:///Users/peggy2402/Projects/polycards/src/app/api/ai/config/route.ts) (`POST`)
+          - [`src/app/api/products/route.ts`](file:///Users/peggy2402/Projects/polycards/src/app/api/products/route.ts) (`POST`, `DELETE`)
+          - [`src/app/api/categories/route.ts`](file:///Users/peggy2402/Projects/polycards/src/app/api/categories/route.ts) (`POST`, `DELETE`)
+          - [`src/app/api/pack-codes/route.ts`](file:///Users/peggy2402/Projects/polycards/src/app/api/pack-codes/route.ts) (`POST`, `DELETE`)
+        - Bất kỳ ai không có cookie Admin hoặc Header hợp lệ gọi vào đều nhận mã lỗi **`401 Unauthorized`**.
+     4. **Đồng Bộ Đăng Nhập & Đăng Xuất ([`src/app/api/tools/auth/route.ts`](file:///Users/peggy2402/Projects/polycards/src/app/api/tools/auth/route.ts) & [`src/app/tools/page.tsx`](file:///Users/peggy2402/Projects/polycards/src/app/tools/page.tsx)):**
+        - Khi nhập đúng mã PIN `POLY_KEY_TOOLS`, server cấp cookie `polycards_admin_token`.
+        - Khi đăng xuất, gọi `DELETE /api/tools/auth` để xóa sạch cookie xác thực trên trình duyệt.
+        - Kiểm tra tính hợp lệ của cookie khi khởi động trang Tools, tự động yêu cầu nhập lại PIN nếu cookie hết hạn.

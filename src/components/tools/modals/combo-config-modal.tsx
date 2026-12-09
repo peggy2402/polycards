@@ -10,9 +10,17 @@ import {
   Layers,
   Tag,
   Link2,
+  Calculator,
 } from "lucide-react";
-import { CardComboPack, DEFAULT_FEATURED_COMBO } from "@/data/combos";
+import {
+  CardComboPack,
+  COMBO_THUMBNAIL_PRESETS,
+  DEFAULT_FEATURED_COMBO,
+} from "@/data/combos";
 import { formatVndCurrency } from "@/lib/formatters";
+
+const STANDARD_PRICE_PER_CARD = 10000; // 10.000 đ / thẻ (1 bộ 30 thẻ = 300.000 đ)
+const STANDARD_CARDS_PER_PACK = 30;
 
 interface ComboConfigModalProps {
   isOpen: boolean;
@@ -36,6 +44,50 @@ export function ComboConfigModal({
     (comboData?.highlights || DEFAULT_FEATURED_COMBO.highlights).join(", ")
   );
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
+
+  // Tính % giảm giá hiện tại giữa giá gốc và giá ưu đãi
+  const computedDiscountPercent =
+    form.originalPrice > 0 && form.originalPrice > form.price
+      ? Math.round(((form.originalPrice - form.price) / form.originalPrice) * 100)
+      : 0;
+
+  const standardOriginalPrice = Math.max(0, Number(form.cardsCount) || 0) * STANDARD_PRICE_PER_CARD;
+  const estimatedPacksCount = Math.round(((Number(form.cardsCount) || 0) / STANDARD_CARDS_PER_PACK) * 10) / 10;
+
+  // Cập nhật số lượng thẻ -> Tự động tính lại Giá gốc (10.000đ/thẻ) & giữ nguyên % giảm hiện tại (hoặc 0% nguyên giá)
+  const handleCardsCountChange = (newCardsCount: number, preserveDiscount = true) => {
+    const safeCards = Math.max(0, Math.floor(newCardsCount));
+    const newOriginalPrice = safeCards * STANDARD_PRICE_PER_CARD;
+    const discountPct = preserveDiscount ? computedDiscountPercent : 0;
+    const newSalePrice =
+      discountPct > 0
+        ? Math.round((newOriginalPrice * (100 - discountPct)) / 100 / 1000) * 1000
+        : newOriginalPrice;
+
+    setForm((prev) => ({
+      ...prev,
+      cardsCount: safeCards,
+      originalPrice: newOriginalPrice,
+      price: newSalePrice,
+      discountPercent: discountPct,
+    }));
+  };
+
+  // Áp dụng nhanh % giảm giá theo Giá gốc chuẩn (10.000đ/thẻ)
+  const handleApplyDiscountPercent = (pct: number) => {
+    const baseOrig = standardOriginalPrice > 0 ? standardOriginalPrice : Number(form.originalPrice) || 0;
+    const safePct = Math.max(0, Math.min(95, pct));
+    const newSalePrice =
+      safePct === 0
+        ? baseOrig
+        : Math.round((baseOrig * (100 - safePct)) / 100 / 1000) * 1000;
+    setForm((prev) => ({
+      ...prev,
+      originalPrice: baseOrig,
+      price: newSalePrice,
+      discountPercent: safePct,
+    }));
+  };
 
   useEffect(() => {
     if (isOpen && comboData) {
@@ -116,7 +168,7 @@ export function ComboConfigModal({
                 Tùy Chỉnh Khối Combo Lớn Tại Trang Chủ (#products)
               </h3>
               <p className="text-[11px] text-stone-400">
-                Chỉnh sửa tiêu đề, huy hiệu (Badge), giá bán, ảnh bìa và đường dẫn điều hướng của khối Combo dưới 4 thẻ nhỏ
+                Chỉnh sửa tiêu đề, huy hiệu (Badge), tự động tính giá theo 10.000đ/thẻ (300.000đ/bộ), ảnh bìa và đường dẫn điều hướng
               </p>
             </div>
           </div>
@@ -185,16 +237,42 @@ export function ComboConfigModal({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-emerald-300 mb-1">
-                  2. Số lượng thẻ (Badge xanh cạnh nhãn gói):
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[10px] font-bold text-emerald-300">
+                    2. Số lượng thẻ (10.000đ/thẻ):
+                  </label>
+                  <span className="text-[10px] font-mono font-bold text-amber-300">
+                    ≈ {estimatedPacksCount} bộ
+                  </span>
+                </div>
                 <input
                   type="number"
                   min={1}
+                  step={30}
                   value={form.cardsCount}
-                  onChange={(e) => setForm((p) => ({ ...p, cardsCount: Number(e.target.value) }))}
-                  className="w-full bg-black/80 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-mono text-emerald-300 focus:outline-hidden focus:border-emerald-400"
+                  onChange={(e) => handleCardsCountChange(Number(e.target.value), true)}
+                  className="w-full bg-black/80 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-emerald-300 focus:outline-hidden focus:border-emerald-400"
                 />
+                <div className="mt-1.5 flex items-center gap-1 flex-wrap">
+                  {[
+                    { label: "1 bộ (30)", cards: 30 },
+                    { label: "5 bộ (150)", cards: 150 },
+                    { label: "10 bộ (300)", cards: 300 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.cards}
+                      type="button"
+                      onClick={() => handleCardsCountChange(preset.cards, false)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer ${
+                        form.cardsCount === preset.cards
+                          ? "bg-emerald-500 text-stone-950 border-emerald-400"
+                          : "bg-black/60 text-stone-300 border-white/15 hover:border-emerald-400/60"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -225,49 +303,111 @@ export function ComboConfigModal({
             </div>
           </div>
 
-          {/* 3. Giá bán & Giá gốc */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-stone-300">
-                  Giá ưu đãi Combo (VNĐ) *:
-                </label>
-                <span className="text-[10px] font-bold text-emerald-400">
-                  {formatVndCurrency(form.price)}
-                </span>
+          {/* 3. Giá bán & Giá gốc (Tự động tính theo 10.000đ/thẻ = 300.000đ/bộ) */}
+          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-black text-emerald-300 uppercase tracking-wider">
+                <Calculator className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Tính Giá Tự Động (10.000đ/Thẻ • 300.000đ/Bộ)</span>
               </div>
-              <input
-                type="number"
-                required
-                step={1000}
-                value={form.price}
-                onChange={(e) => setForm((p) => ({ ...p, price: Number(e.target.value) }))}
-                className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 focus:outline-hidden focus:border-amber-400"
-              />
+              <button
+                type="button"
+                onClick={() => handleApplyDiscountPercent(0)}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-400 hover:text-stone-950 px-2.5 py-1 text-[10px] font-black text-emerald-300 border border-emerald-400/40 transition-colors cursor-pointer"
+                title="Đặt lại Giá gốc và Giá bán về đúng nguyên giá 10.000đ/thẻ"
+              >
+                <RefreshCw className="h-3 w-3" />
+                <span>Tính nguyên giá ({formatVndCurrency(standardOriginalPrice)})</span>
+              </button>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-stone-300">
-                  Giá gốc niêm yết (VNĐ):
-                </label>
-                <span className="text-[10px] text-stone-400 line-through">
-                  {formatVndCurrency(form.originalPrice)}
-                </span>
+            {/* Chọn nhanh % khuyến mãi (hoặc 0% nguyên giá) */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[10px] font-bold text-stone-400 mr-1">Mức ưu đãi:</span>
+              {[
+                { label: "0% (Nguyên giá)", pct: 0 },
+                { label: "-10%", pct: 10 },
+                { label: "-20%", pct: 20 },
+                { label: "-34%", pct: 34 },
+                { label: "-50%", pct: 50 },
+              ].map((opt) => (
+                <button
+                  key={opt.pct}
+                  type="button"
+                  onClick={() => handleApplyDiscountPercent(opt.pct)}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black border transition-colors cursor-pointer ${
+                    computedDiscountPercent === opt.pct && form.originalPrice === standardOriginalPrice
+                      ? "bg-amber-400 text-stone-950 border-amber-300"
+                      : "bg-black/60 text-stone-300 border-white/15 hover:border-amber-400/60"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-bold text-stone-300">
+                    Giá bán / Ưu đãi Combo (VNĐ) *:
+                  </label>
+                  <span className="text-[10px] font-bold text-emerald-400">
+                    {formatVndCurrency(form.price)}
+                  </span>
+                </div>
+                <input
+                  type="number"
+                  required
+                  step={1000}
+                  value={form.price}
+                  onChange={(e) => setForm((p) => ({ ...p, price: Number(e.target.value) }))}
+                  className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 focus:outline-hidden focus:border-amber-400"
+                />
               </div>
-              <input
-                type="number"
-                step={1000}
-                value={form.originalPrice}
-                onChange={(e) => setForm((p) => ({ ...p, originalPrice: Number(e.target.value) }))}
-                className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs font-mono text-stone-300 focus:outline-hidden focus:border-amber-400"
-              />
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-bold text-stone-300">
+                    Giá gốc niêm yết (VNĐ):
+                  </label>
+                  <span className="text-[10px] text-stone-400 line-through">
+                    {formatVndCurrency(form.originalPrice)}
+                  </span>
+                </div>
+                <input
+                  type="number"
+                  step={1000}
+                  value={form.originalPrice}
+                  onChange={(e) => setForm((p) => ({ ...p, originalPrice: Number(e.target.value) }))}
+                  className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs font-mono text-stone-300 focus:outline-hidden focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            {/* Hiển thị đối chiếu trực quan */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-white/10">
+              <span className="text-stone-300">
+                Công thức chuẩn:{" "}
+                <strong className="text-white font-mono">
+                  {form.cardsCount} thẻ × 10.000đ = {formatVndCurrency(standardOriginalPrice)}
+                </strong>
+              </span>
+              {form.originalPrice > form.price ? (
+                <span className="font-bold text-amber-300">
+                  Tiết kiệm {formatVndCurrency(form.originalPrice - form.price)} (-{computedDiscountPercent}%)
+                </span>
+              ) : (
+                <span className="font-bold text-emerald-300">
+                  Đang bán nguyên giá (0% giảm)
+                </span>
+              )}
             </div>
           </div>
 
-          {/* 4. Ảnh bìa & Upload */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
+          {/* 4. Ảnh bìa, Chọn nhanh Thumbnail & Upload */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold text-stone-300">
                 Ảnh đại diện Khối Combo:
               </label>
@@ -286,11 +426,47 @@ export function ComboConfigModal({
                 />
               </label>
             </div>
+
+            {/* Chọn nhanh ảnh Thumbnail chuẩn của Poly Cards */}
+            <div className="grid grid-cols-3 gap-2">
+              {COMBO_THUMBNAIL_PRESETS.map((preset) => {
+                const isSelected = form.imageSrc === preset.url;
+                return (
+                  <button
+                    key={preset.url}
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, imageSrc: preset.url }))}
+                    className={`group relative overflow-hidden rounded-xl border text-left transition-all cursor-pointer p-1.5 ${
+                      isSelected
+                        ? "border-amber-400 bg-amber-500/20 ring-1 ring-amber-400"
+                        : "border-white/15 bg-black/50 hover:border-amber-400/50"
+                    }`}
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-amber-50">
+                      <img
+                        src={preset.url}
+                        alt={preset.label}
+                        className="h-full w-full object-contain"
+                      />
+                      {isSelected && (
+                        <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-stone-950 shadow">
+                          <Check className="h-3 w-3" />
+                        </span>
+                      )}
+                    </div>
+                    <span className="mt-1 block truncate text-[10px] font-bold text-stone-200">
+                      {preset.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             <input
               type="text"
               value={form.imageSrc}
               onChange={(e) => setForm((p) => ({ ...p, imageSrc: e.target.value }))}
-              placeholder="/images/cards/lion-cards.jpg"
+              placeholder="/images/combo-10-bo/combo-10bo.jpg"
               className="w-full bg-black/75 border border-white/20 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:border-amber-400"
             />
           </div>

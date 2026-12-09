@@ -72,6 +72,21 @@ function OrderContent() {
 
   // Khởi tạo các bộ thẻ được chọn xếp vào Thùng hàng (Stack)
   const [selectedItems, setSelectedItems] = useState<SelectedPackItem[]>(() => {
+    const rawCombo = (comboParam || "").toLowerCase().trim();
+    const rawPack = (packParam || "").toLowerCase().trim();
+
+    if (rawCombo === "10-all" || rawPack === "poly300-allvip") {
+      return COMBO_PACKS.map((pack) => ({ pack, quantity: 1 }));
+    }
+    if (rawCombo === "5-en-vi" || rawPack === "poly150-envi") {
+      const enPacks = COMBO_PACKS.filter((p) => p.languageType === "en-vi");
+      if (enPacks.length > 0) return enPacks.map((pack) => ({ pack, quantity: 1 }));
+    }
+    if (rawCombo === "5-zh-vi" || rawPack === "poly150-zhvi") {
+      const zhPacks = COMBO_PACKS.filter((p) => p.languageType === "zh-vi");
+      if (zhPacks.length > 0) return zhPacks.map((pack) => ({ pack, quantity: 1 }));
+    }
+
     const rawParam = (packParam || comboParam || categoryParam || animalParam || "").toLowerCase();
     const defaultPack = COMBO_PACKS.find(
       (p) =>
