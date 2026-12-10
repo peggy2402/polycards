@@ -51,30 +51,32 @@ function HomeMiniProductCard({ card }: { card: Animal }) {
             className="transition-transform duration-500 group-hover:scale-106"
           />
 
-          {/* Top-Left: Danh mục + AR 3D */}
-          <div className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 z-10 flex items-center gap-1 flex-wrap">
-            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/75 text-white backdrop-blur-md border border-white/15">
+          {/* Thanh Badge phía trên (1 Flex Container duy nhất: Trái truncate, Phải shrink-0 -> tuyệt đối không đè nhau) */}
+          <div className="absolute top-1.5 inset-x-1.5 sm:top-2 sm:inset-x-2 z-10 flex items-center justify-between gap-1.5 pointer-events-none">
+            <span className="min-w-0 truncate text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/75 text-white backdrop-blur-md border border-white/15">
               {card.category || "Động Vật"}
             </span>
-            {card.arEnabled !== false && (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white shadow-xs">
-                <Sparkles className="h-2.5 w-2.5" />
-                <span>AR 3D</span>
+            {hasBadge && (
+              <span className="shrink-0 whitespace-nowrap text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 border border-amber-300 shadow-sm">
+                {card.badge}
               </span>
             )}
           </div>
 
-          {/* Top-Right: Huy hiệu nổi bật */}
-          {hasBadge && (
-            <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 z-10 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 border border-amber-300 shadow-sm">
-              {card.badge}
-            </span>
-          )}
-
-          {/* Bottom-Right: Nhãn Xem 3D khi hover */}
-          <div className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-stone-900/80 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-bold text-amber-300 backdrop-blur-md border border-white/10 transition-colors group-hover:bg-amber-400 group-hover:text-stone-950">
-            <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-            <span>Xem 3D</span>
+          {/* Thanh Badge phía dưới (Trái: AR 3D, Phải: Xem 3D -> đối xứng 4 góc gọn đẹp) */}
+          <div className="absolute bottom-1.5 inset-x-1.5 sm:bottom-2 sm:inset-x-2 z-10 flex items-center justify-between gap-1.5 pointer-events-none">
+            {card.arEnabled !== false ? (
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600/95 text-white shadow-xs backdrop-blur-xs">
+                <Sparkles className="h-2.5 w-2.5 shrink-0" />
+                <span>AR 3D</span>
+              </span>
+            ) : (
+              <span />
+            )}
+            <div className="inline-flex shrink-0 items-center gap-1 rounded-full bg-stone-900/85 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-300 backdrop-blur-md border border-white/10 transition-colors group-hover:bg-amber-400 group-hover:text-stone-950">
+              <Sparkles className="h-2.5 w-2.5 shrink-0" />
+              <span>Xem 3D</span>
+            </div>
           </div>
         </div>
 

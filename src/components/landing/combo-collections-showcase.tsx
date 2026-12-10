@@ -59,51 +59,50 @@ function ComboFivePackCard({ pack }: { pack: CardComboPack }) {
           className="object-cover transition-transform duration-500 group-hover:scale-103"
         />
 
-        {/* Top-Left Badge */}
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 flex-wrap">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white shadow-md ring-2 ring-white/85 ${
-              isZh
-                ? "bg-gradient-to-r from-rose-500 to-orange-500"
-                : "bg-gradient-to-r from-sky-600 to-indigo-600"
-            }`}
-          >
-            <Globe2 className="h-3 w-3" />
-            <span>{isZh ? "Trung - Việt" : "Anh - Việt"}</span>
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-md ring-2 ring-white/85">
-            <Layers className="h-3 w-3" />
-            <span>{pack.cardsCount} Thẻ AR</span>
-          </span>
-        </div>
-
-        {/* Top-Right Discount Pill */}
+        {/* Chỉ giữ 1 pill tiết kiệm gọn ở góc trên phải ảnh để không che chữ tiêu đề ảnh gốc */}
         {pack.discountPercent > 0 && (
-          <div className="absolute top-3 right-3 z-10 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-stone-950 shadow-md ring-2 ring-white/85">
+          <div className="absolute top-2.5 right-2.5 z-10 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] sm:text-[11px] font-black text-stone-950 shadow-md ring-2 ring-white/90 whitespace-nowrap">
             Tiết kiệm {pack.discountPercent}%
           </div>
         )}
       </Link>
 
       {/* Thông tin chi tiết Combo 5 Bộ */}
-      <div className="flex flex-1 flex-col justify-between p-4 sm:p-6 space-y-4">
+      <div className="flex flex-1 flex-col justify-between p-4 sm:p-5 lg:p-6 space-y-4">
         <div className="space-y-3">
-          {pack.subBadge && (
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black border ${
+          {/* Hàng badge phân loại sạch sẽ ngay trong thân thẻ (không bao giờ đè lên ảnh hay dính nhau) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-white shadow-2xs ${
                 isZh
-                  ? "bg-rose-50 text-rose-800 border-rose-200"
-                  : "bg-sky-50 text-sky-800 border-sky-200"
+                  ? "bg-gradient-to-r from-rose-500 to-orange-500"
+                  : "bg-gradient-to-r from-sky-600 to-indigo-600"
               }`}
             >
-              <Sparkles
-                className={`h-3.5 w-3.5 ${
-                  isZh ? "text-rose-500" : "text-sky-600"
+              <Globe2 className="h-3 w-3 shrink-0" />
+              <span>{isZh ? "Trung - Việt" : "Anh - Việt"}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] sm:text-[11px] font-extrabold text-white shadow-2xs">
+              <Layers className="h-3 w-3 shrink-0" />
+              <span>{pack.cardsCount} Thẻ AR</span>
+            </span>
+            {pack.subBadge && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] sm:text-[11px] font-black border ${
+                  isZh
+                    ? "bg-rose-50 text-rose-800 border-rose-200"
+                    : "bg-sky-50 text-sky-800 border-sky-200"
                 }`}
-              />
-              <span>{pack.subBadge}</span>
-            </div>
-          )}
+              >
+                <Sparkles
+                  className={`h-3 w-3 shrink-0 ${
+                    isZh ? "text-rose-500" : "text-sky-600"
+                  }`}
+                />
+                <span>{pack.subBadge}</span>
+              </span>
+            )}
+          </div>
 
           <Link href={orderHref} className="block group/title">
             <h3 className="text-lg sm:text-xl font-black tracking-tight text-stone-900 group-hover/title:text-amber-700 transition-colors">
@@ -128,13 +127,13 @@ function ComboFivePackCard({ pack }: { pack: CardComboPack }) {
           </div>
         </div>
 
-        {/* Chân thẻ: Giá ưu đãi + CTA */}
-        <div className="pt-3.5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+        {/* Chân thẻ: Giá ưu đãi + CTA (Xếp dọc trên Mobile & iPad để nút không bao giờ bị khuất, ngang trên màn hình rộng xl) */}
+        <div className="pt-3.5 border-t border-stone-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="min-w-0">
             <span className="block text-[11px] font-bold text-stone-500">
               Giá trọn bộ 5 chủ đề ({pack.cardsCount} thẻ):
             </span>
-            <div className="flex items-baseline gap-2 mt-0.5">
+            <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
               <span className="text-xl sm:text-2xl font-black text-amber-950">
                 {formatVndCurrency(pack.price)}
               </span>
@@ -148,7 +147,7 @@ function ComboFivePackCard({ pack }: { pack: CardComboPack }) {
 
           <Link
             href={orderHref}
-            className={`btn-toy-3d w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-black text-white shadow-md transition-all hover:scale-102 active:scale-95 ${
+            className={`btn-toy-3d w-full xl:w-auto shrink-0 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-black text-white shadow-md transition-all hover:scale-102 active:scale-95 whitespace-nowrap ${
               isZh
                 ? "bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 shadow-rose-500/25"
                 : "bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 shadow-sky-600/25"
@@ -185,10 +184,10 @@ function SinglePackVerticalCard({ pack }: { pack: CardComboPack }) {
           className="object-cover transition-transform duration-500 group-hover:scale-104"
         />
 
-        {/* Badge ngôn ngữ */}
-        <div className="absolute top-2 left-2 z-10">
+        {/* Thanh Badge phía trên (1 Flex Container duy nhất: tránh dính nhau trên màn hình nhỏ) */}
+        <div className="absolute top-2 inset-x-2 z-10 flex items-center justify-between gap-1 pointer-events-none">
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-white shadow-sm ring-1 ring-white/80 ${
+            className={`min-w-0 truncate inline-flex items-center rounded-full px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-white shadow-sm ring-1 ring-white/80 ${
               isZh
                 ? "bg-rose-600/95"
                 : "bg-sky-600/95"
@@ -196,11 +195,7 @@ function SinglePackVerticalCard({ pack }: { pack: CardComboPack }) {
           >
             {isZh ? "Trung - Việt" : "Anh - Việt"}
           </span>
-        </div>
-
-        {/* Badge số lượng thẻ */}
-        <div className="absolute top-2 right-2 z-10">
-          <span className="inline-flex items-center gap-0.5 rounded-full bg-stone-900/80 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-amber-300 backdrop-blur-sm border border-white/15">
+          <span className="shrink-0 whitespace-nowrap inline-flex items-center rounded-full bg-stone-900/80 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-amber-300 backdrop-blur-sm border border-white/15">
             {pack.cardsCount} thẻ
           </span>
         </div>
